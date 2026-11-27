@@ -4,6 +4,16 @@ import { authenticateSocket } from "./middlewares/auth.middleware";
 import { initializeRooms } from "./handler/room.handler";
 import { registerMessageHandlers } from "./handler/message.handler";
 
+let ioInstance: Server | null = null;
+
+export function getIO(): Server {
+    if (!ioInstance) {
+        throw new Error("SOCKET_IO_NOT_INITIALIZED");
+    }
+
+    return ioInstance;
+}
+
 export function initializeSocket(httpServer: HTTPServer) {
     const io = new Server(httpServer, {
         cors: {
@@ -11,6 +21,8 @@ export function initializeSocket(httpServer: HTTPServer) {
             credentials: true
         }
     });
+
+    ioInstance = io;
 
     io.use(authenticateSocket);
 

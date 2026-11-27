@@ -1,6 +1,12 @@
 import type { Request, Response, NextFunction } from "express";
 import { z } from "zod";
 import conversationService from "../services/conversation.service";
+import { getIO } from "../sockets";
+import {
+    synchronizeConversationRooms
+} from "../sockets/handler/room.handler";
+
+import { getUserRoom } from "../sockets/utils/rooms";
 
 const createConversationSchema = z.object({
     participantId: z.string().trim().min(1)
@@ -26,6 +32,36 @@ class ConversationController {
                 req.user!.id,
                 validation.data.participantId
             );
+
+            try {
+                const io = getIO();
+            
+                const participantIds = [
+                    req.user!.id,
+                    validation.data.participantId
+                ];
+            
+                await synchronizeConversationRooms(
+                    io,
+                    result.conversation.id,
+                    participantIds
+                );
+            
+                if (result.created) {
+                    io.to(
+                        participantIds.map(getUserRoom)
+                    ).emit(
+                        "conversation:new",
+                        result.conversation
+                    );
+                }
+            
+            } catch (error) {
+                console.error(
+                    "Conversation room synchronization failed:",
+                    error
+                );
+            }
 
             return res.status(result.created ? 201 : 200).json({
                 success: true,

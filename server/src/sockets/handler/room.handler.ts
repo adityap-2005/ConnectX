@@ -1,4 +1,4 @@
-import type { Socket } from "socket.io";
+import type { Socket, Server } from "socket.io";
 import prisma from "../../config/prisma";
 import { getUserRoom, getConversationRoom } from "../utils/rooms";
 
@@ -24,4 +24,19 @@ export async function initializeRooms(socket : Socket){
         getUserRoom(userId),
         ...conversationRooms
     ]);
+}
+
+export async function synchronizeConversationRooms(
+    io: Server,
+    conversationId: string,
+    participantIds: string[]
+) {
+    const conversationRoom =
+        getConversationRoom(conversationId);
+
+    for (const userId of participantIds) {
+        await io
+            .in(getUserRoom(userId))
+            .socketsJoin(conversationRoom);
+    }
 }
