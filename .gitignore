@@ -1,7 +1,5 @@
 # Dependencies
 node_modules/
-client/node_modules/
-server/node_modules/
 
 # Environment variables
 .env
@@ -25,12 +23,20 @@ npm-debug.log*
 .vscode/
 .idea/
 
+# AI coding tools
+.agents/
+.claude/
+.windsurf/
+skills-lock.json
+
 # OS files
 .DS_Store
 Thumbs.db
 
-# Prisma
+# Prisma generated client
 server/src/generated/
+server/generated/prisma/
+generated/prisma/
 
 # Temporary files
 temp/
