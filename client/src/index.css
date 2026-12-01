@@ -35,3 +35,8 @@ button {
 #root {
     min-height: 100dvh;
 }
+@media (width < 48rem) {
+    .dashboard:has([data-mobile-chat="open"]) .dashboard-nav {
+        display: none;
+    }
+}

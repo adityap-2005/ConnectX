@@ -1,15 +1,19 @@
 import { useId, useState } from "react";
-import type { InputHTMLAttributes } from "react";
+import type { InputHTMLAttributes, ReactNode } from "react";
 import { Eye, EyeOff } from "lucide-react";
 
 interface InputProps extends InputHTMLAttributes<HTMLInputElement> {
     label: string;
     error?: string;
+    hideLabel?: boolean;
+    leadingIcon?: ReactNode;
 }
 
 export default function Input({
     label,
     error,
+    hideLabel = false,
+    leadingIcon,
     type = "text",
     className = "",
     id,
@@ -32,12 +36,17 @@ export default function Input({
 
             <label
                 htmlFor={inputId}
-                className="text-sm font-medium"
+                className={hideLabel ? "sr-only" : "text-sm font-medium"}
             >
                 {label}
             </label>
 
             <div className="relative">
+                {leadingIcon && (
+                    <span aria-hidden="true" className="pointer-events-none absolute inset-y-0 left-3 flex items-center text-text-secondary">
+                        {leadingIcon}
+                    </span>
+                )}
 
                 <input
                     {...props}
@@ -54,6 +63,7 @@ export default function Input({
                         focus:ring-2 focus:ring-primary/10
                         ${error ? "border-red-500" : "border-border"}
                         ${isPassword ? "pr-12" : ""}
+                        ${leadingIcon ? "pl-10" : ""}
                         ${className}
                     `}
                 />

@@ -13,6 +13,9 @@ import Chat from "./pages/Chat";
 import NotFound from "./pages/NotFound";
 
 import AuthLayout from "./layouts/AuthLayout";
+import DashboardLayout from "./layouts/DashboardLayout";
+import People from "./pages/People";
+import Settings from "./pages/Settings";
 
 function App() {
     const isInitializing = useAuthStore((state) => state.isInitializing);
@@ -51,7 +54,11 @@ function App() {
             </Route>
 
             <Route element={<ProtectedRoute />}>
-                <Route path="/chat" element={<Chat />} />
+                <Route element={<DashboardLayout />}>
+                    <Route path="/chat" element={<Chat />} />
+                    <Route path="/people" element={<People />} />
+                    <Route path="/settings" element={<Settings />} />
+                </Route>
             </Route>
 
             <Route path="*" element={<NotFound />} />
