@@ -1,8 +1,6 @@
 import type { Request, Response, NextFunction } from "express";
 import userService from "../services/user.service";
-import { string, success, z } from "zod";
-import prisma from "../config/prisma";
-import strict from "node:assert/strict";
+import { z } from "zod";
 
 const updateProfileSchema = z.object({
     name: z.string().trim().min(2).max(50)
@@ -15,12 +13,10 @@ class UserController {
         next: NextFunction
     ) {
         try {
-            console.log("req.user:", req.user);
             const user = await userService.getProfile(req.user!.id);
 
-            console.log("User : ", user);
 
-            res.status(200).json({
+            res.set("Cache-Control", "no-store").status(200).json({
                 success: true,
                 message: "Profile retrieved successfully",
                 data: user

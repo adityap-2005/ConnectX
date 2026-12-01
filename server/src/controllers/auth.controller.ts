@@ -2,6 +2,15 @@ import type { Request, Response, NextFunction } from "express";
 import { z } from "zod";
 import authService from "../services/auth.service";
 
+const refreshCookie = {
+    httpOnly: true,
+    secure: process.env.NODE_ENV === "production",
+    sameSite: "lax" as const,
+    path: "/api/auth"
+};
+
+const refreshCookieLifetime = 7 * 24 * 60 * 60 * 1000;
+
 const registerSchema = z.object({
     name: z.string().trim().min(2).max(50),
     email: z.string().trim().email(),
@@ -69,19 +78,16 @@ class AuthController {
             const result = await authService.login(validation.data);
 
             res.cookie("refreshToken", result.refreshToken, {
-                httpOnly: true,
-                secure: process.env.NODE_ENV === "production",
-                sameSite: "lax",
-                path: "/api/auth",
-                maxAge: 7 * 24 * 60 * 60 * 1000
+                ...refreshCookie,
+                maxAge: refreshCookieLifetime
             });
 
-            const { refreshToken, ...responseData } = result;
+            const { user, accessToken } = result;
 
             return res.status(200).json({
                 success: true,
                 message: "Login successful",
-                data: responseData
+                data: { user, accessToken }
             });
         } catch (error) {
             if (
@@ -115,11 +121,8 @@ class AuthController {
             const result = await authService.refreshSession(refreshToken);
 
             res.cookie("refreshToken", result.refreshToken, {
-                httpOnly: true,
-                secure: true,
-                sameSite: "lax",
-                path: "/api/auth",
-                maxAge: 7 * 24 * 60 * 60 * 1000
+                ...refreshCookie,
+                maxAge: refreshCookieLifetime
             });
 
             return res.status(200).json({
@@ -135,13 +138,6 @@ class AuthController {
                 error instanceof Error &&
                 error.message === "INVALID_REFRESH_TOKEN"
             ) {
-                res.clearCookie("refreshToken", {
-                    httpOnly: true,
-                    secure: process.env.NODE_ENV === "production",
-                    sameSite: "lax",
-                    path: "/api/auth"
-                });
-
                 return res.status(401).json({
                     success: false,
                     message: "Invalid or expired refresh token"
@@ -151,31 +147,26 @@ class AuthController {
             next(error);
         }
     }
-    
+
     async logout(
         req: Request,
         res: Response,
         next: NextFunction
     ) {
         const refreshToken = req.cookies?.refreshToken;
-    
+
         try {
             if (refreshToken) {
                 await authService.logoutSession(refreshToken);
             }
-    
-            res.clearCookie("refreshToken", {
-                httpOnly: true,
-                secure: process.env.NODE_ENV === "production",
-                sameSite: "lax",
-                path: "/api/auth"
-            });
-    
+
+            res.clearCookie("refreshToken", refreshCookie);
+
             return res.status(200).json({
                 success: true,
                 message: "Logout successful"
             });
-    
+
         } catch (error) {
             next(error);
         }

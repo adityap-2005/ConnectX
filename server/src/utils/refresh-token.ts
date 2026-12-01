@@ -1,5 +1,5 @@
 import jwt from "jsonwebtoken";
-import { createHash } from "node:crypto";
+import { createHash, randomUUID } from "node:crypto";
 
 const REFRESH_TOKEN_EXPIRY_DAYS = 7;
 
@@ -15,6 +15,7 @@ export function generateRefreshToken(userId: string) {
     );
 
     const token = jwt.sign({}, secret, {
+        jwtid: randomUUID(),
         subject: userId,
         expiresIn: "7d"
     });

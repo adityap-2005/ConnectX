@@ -18,10 +18,10 @@ interface LoginInput{
 class AuthService{
     async register(input : RegisterInput){
         const name = input.name.trim();
-        const email = input.email.trim();
+        const email = input.email.trim().toLowerCase();
 
-        const existingUser = await prisma.user.findUnique({
-            where : {email}
+        const existingUser = await prisma.user.findFirst({
+            where: { email: { equals: email, mode: "insensitive" } }
         });
 
         if(existingUser){
@@ -30,7 +30,7 @@ class AuthService{
 
         const passwordHash = await bcrypt.hash(input.password, 12);
 
-        const user = await prisma.user.create({
+        return prisma.user.create({
             data : {
                 name,
                 email,
@@ -42,26 +42,30 @@ class AuthService{
                 email : true,
                 createdAt : true
             }
+        }).catch((error: unknown) => {
+            if (typeof error === "object" && error !== null &&
+                "code" in error && error.code === "P2002") {
+                throw new Error("EMAIL_ALREADY_EXISTS");
+            }
+            throw error;
         });
-
-        return user;
     }
 
     async login(input : LoginInput){
         const normalizedEmail = input.email.trim().toLowerCase();
 
         const user = await prisma.user.findUnique({
-            where : { email : normalizedEmail}
+            where: { email: normalizedEmail }
+        }) ?? await prisma.user.findUnique({
+            where: { email: input.email.trim() }
         });
 
-        console.log("User found:", !!user);
 
         if(!user){
             throw new Error("INVALID_CREDENTIALS");
         }
 
         const isValidPassword = await bcrypt.compare(input.password, user.passwordHash);
-        console.log("Password matches:", isValidPassword);
 
         if(!isValidPassword){
             throw new Error("INVALID_CREDENTIALS");
@@ -138,7 +142,7 @@ class AuthService{
             throw new Error("INVALID_REFRESH_TOKEN");
         }
 
-        const {token : newRefreshToken, expiresAt} = generateRefreshToken(storedToken.id);
+        const {token : newRefreshToken, expiresAt} = generateRefreshToken(storedToken.userId);
 
         const newAccessToken = generateAccessToken({
             email : storedToken.user.email,
@@ -148,7 +152,7 @@ class AuthService{
         await prisma.$transaction(async (tx) =>{
             const revoked = await tx.refreshToken.updateMany({
                 where : {
-                    id : storedToken.user.id,
+                    id : storedToken.id,
                     revokedAt : null,
                     expiresAt : {
                         gt : new Date()
@@ -162,7 +166,7 @@ class AuthService{
             if (revoked.count !== 1) {
                 throw new Error("INVALID_REFRESH_TOKEN");
             }
-    
+
             await tx.refreshToken.create({
                 data: {
                     tokenHash: hashRefreshToken(newRefreshToken),
@@ -180,7 +184,7 @@ class AuthService{
 
     async logoutSession(token: string) {
         const tokenHash = hashRefreshToken(token);
-    
+
         await prisma.refreshToken.updateMany({
             where: {
                 tokenHash,

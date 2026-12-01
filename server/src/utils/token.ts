@@ -1,3 +1,4 @@
+import { randomUUID } from "node:crypto";
 import jwt from "jsonwebtoken";
 
 interface AccessTokenPayload {
@@ -18,6 +19,7 @@ export function generateAccessToken(user : AccessTokenPayload){
         },
         secret,
         {
+            jwtid: randomUUID(),
             subject : user.sub,
             expiresIn : "15m"
         }

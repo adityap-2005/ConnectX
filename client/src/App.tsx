@@ -1,122 +1,63 @@
-import { useState } from 'react'
-import heroImg from './assets/hero.png'
-import reactLogo from './assets/react.svg'
-import viteLogo from './assets/vite.svg'
-import './App.css'
+import { useEffect } from "react";
+import { GuestRoute, ProtectedRoute } from "./components/AuthRoutes";
+import Button from "./components/ui/Button";
+import Logo from "./components/ui/Logo";
+import { authService } from "./services/auth.service";
+import { useAuthStore } from "./stores/auth.store";
+import { Routes, Route } from "react-router-dom";
+
+import Landing from "./pages/Landing";
+import Login from "./pages/Login";
+import Register from "./pages/Register";
+import Chat from "./pages/Chat";
+import NotFound from "./pages/NotFound";
+
+import AuthLayout from "./layouts/AuthLayout";
 
 function App() {
-  const [count, setCount] = useState(0)
+    const isInitializing = useAuthStore((state) => state.isInitializing);
+    const initializationFailed = useAuthStore((state) => state.initializationFailed);
+    const isLoggingOut = useAuthStore((state) => state.isLoggingOut);
 
-  return (
-    <>
-      <section id="center">
-        <div className="hero">
-          <img src={heroImg} className="base" width="170" height="179" alt="" />
-          <img src={reactLogo} className="framework" alt="React logo" />
-          <img src={viteLogo} className="vite" alt="Vite logo" />
-        </div>
-        <div>
-          <h1>Get started</h1>
-          <p>
-            Edit <code>src/App.tsx</code> and save to test <code>HMR</code>
-          </p>
-        </div>
-        <button
-          type="button"
-          className="counter"
-          onClick={() => setCount((count) => count + 1)}
-        >
-          Count is {count}
-        </button>
-      </section>
+    useEffect(() => {
+        void authService.initialize();
+    }, []);
 
-      <div className="ticks"></div>
+    if (isInitializing || initializationFailed || isLoggingOut) {
+        return (
+            <main className="flex min-h-dvh flex-col items-center justify-center gap-4 px-6 text-center">
+                <Logo />
+                {initializationFailed ? (
+                    <>
+                        <p role="alert">We couldn’t check your session. Try again when the service is reachable.</p>
+                        <Button onClick={() => void authService.initialize()}>Try again</Button>
+                    </>
+                ) : (
+                    <p role="status">{isLoggingOut ? "Signing out…" : "Checking your session…"}</p>
+                )}
+            </main>
+        );
+    }
+    return (
+        <Routes>
 
-      <section id="next-steps">
-        <div id="docs">
-          <svg className="icon" role="presentation" aria-hidden="true">
-            <use href="/icons.svg#documentation-icon"></use>
-          </svg>
-          <h2>Documentation</h2>
-          <p>Your questions, answered</p>
-          <ul>
-            <li>
-              <a href="https://vite.dev/" target="_blank">
-                <img className="logo" src={viteLogo} alt="" />
-                Explore Vite
-              </a>
-            </li>
-            <li>
-              <a href="https://react.dev/" target="_blank">
-                <img className="button-icon" src={reactLogo} alt="" />
-                Learn more
-              </a>
-            </li>
-          </ul>
-        </div>
-        <div id="social">
-          <svg className="icon" role="presentation" aria-hidden="true">
-            <use href="/icons.svg#social-icon"></use>
-          </svg>
-          <h2>Connect with us</h2>
-          <p>Join the Vite community</p>
-          <ul>
-            <li>
-              <a href="https://github.com/vitejs/vite" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#github-icon"></use>
-                </svg>
-                GitHub
-              </a>
-            </li>
-            <li>
-              <a href="https://chat.vite.dev/" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#discord-icon"></use>
-                </svg>
-                Discord
-              </a>
-            </li>
-            <li>
-              <a href="https://x.com/vite_js" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#x-icon"></use>
-                </svg>
-                X.com
-              </a>
-            </li>
-            <li>
-              <a href="https://bsky.app/profile/vite.dev" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#bluesky-icon"></use>
-                </svg>
-                Bluesky
-              </a>
-            </li>
-          </ul>
-        </div>
-      </section>
+            <Route path="/" element={<Landing />} />
 
-      <div className="ticks"></div>
-      <section id="spacer"></section>
-    </>
-  )
+            <Route element={<GuestRoute />}>
+                <Route element={<AuthLayout />}>
+                    <Route path="/login" element={<Login />} />
+                    <Route path="/register" element={<Register />} />
+                </Route>
+            </Route>
+
+            <Route element={<ProtectedRoute />}>
+                <Route path="/chat" element={<Chat />} />
+            </Route>
+
+            <Route path="*" element={<NotFound />} />
+
+        </Routes>
+    );
 }
 
-export default App
+export default App;
