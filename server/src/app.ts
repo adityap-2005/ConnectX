@@ -1,4 +1,6 @@
 import express from "express";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
 import type { ErrorRequestHandler } from "express";
 import { clientOrigin } from "./config/client-origin";
 import cors from "cors";
@@ -39,5 +41,25 @@ app.get("/health", (req, res)=>{
         message : "ConnectX API is running"
     })
 });
+
+if (process.env.NODE_ENV === "production") {
+    const frontendPath = fileURLToPath(
+        new URL("../../client/dist/", import.meta.url)
+    );
+
+    app.use(express.static(frontendPath));
+
+    app.get("/{*splat}", (req, res, next) => {
+        if (
+            req.path === "/api" ||
+            req.path.startsWith("/api/") ||
+            req.path.startsWith("/socket.io/")
+        ) {
+            return next();
+        }
+
+        res.sendFile(path.join(frontendPath, "index.html"));
+    });
+}
 
 export default app;

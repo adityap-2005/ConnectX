@@ -3,9 +3,8 @@ import type { InternalAxiosRequestConfig } from "axios";
 import { useAuthStore } from "../stores/auth.store";
 
 const config = {
-    baseURL: import.meta.env.VITE_API_URL || "http://localhost:5000/api",
-    withCredentials: true,
-    timeout: 10000,
+    baseURL: import.meta.env.VITE_API_URL ||
+    (import.meta.env.PROD ? "/api" : "http://localhost:5000/api"),
 };
 
 export const api = axios.create(config);
