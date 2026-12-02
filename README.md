@@ -1,6 +1,6 @@
 # ConnectX
 
-ConnectX is a real-time messaging app. The React client uses the Express API for authentication. PostgreSQL stores users and refresh token hashes through Prisma.
+ConnectX is a real-time messaging app. The React client uses the Express API for authentication, people search, profiles, conversations, and paginated message history. Socket.IO delivers live messages and reconnects after interruptions. PostgreSQL stores users, refresh token hashes, conversations, and messages through Prisma.
 
 ## Local development
 
@@ -40,13 +40,13 @@ Open [ConnectX on localhost](http://localhost:5173).
 2. Login also sets a seven-day refresh cookie. The browser stores and sends the cookie automatically. Its `HttpOnly` flag keeps it out of JavaScript, and its `/api/auth` path limits where the browser sends it. PostgreSQL stores a SHA-256 hash of the refresh token.
 3. On startup, the app asks the API to refresh using the cookie and then calls `GET /api/users/me` with the new access token. The route guards wait for both steps. Missing or invalid sessions go to sign-in when accessing chat. Network and server failures show a retry screen. Signed-in users who open login or registration are routed to chat.
 4. Axios attaches the access token as a Bearer header. When a protected request returns 401, requests in the same tab share one refresh, then retry once. A delayed 401 uses an already-updated token when possible. Auth endpoints use a credentialed Axios instance without automatic refresh. The server revokes the previous refresh token and inserts its replacement in one transaction.
-5. Sign-out clears the in-memory session and React Query cache, waits for any in-flight refresh, then calls the API to revoke the cookie's token and clear the cookie. Failed remote sign-out produces a Sonner message with a retry action. A reload may restore the session if the server could not revoke it.
+5. Sign-out clears the in-memory session and React Query cache, disconnects the chat socket, waits for any in-flight refresh, then calls the API to revoke the cookie's token and clear the cookie. Failed remote sign-out produces a Sonner message with a retry action. A reload may restore the session if the server could not revoke it.
 
 ## Deployment and limitations
 
 - Serve the frontend and API from the same site over HTTPS in production. Credentialed CORS uses the configured frontend origin. Auth POSTs require JSON and reject a different Origin, so browsers cannot use cross-origin forms or an unapproved CORS origin to change the session.
 - Refresh coordination is per tab. Tabs that refresh at the same time can receive different results because only one request can rotate a given token. Reload the losing tab to retry with the browser's current cookie.
-- Signing out revokes the refresh token. Previously issued access tokens remain valid until their 15-minute expiry. The temporary chat dashboard currently opens no Socket.IO connection.
+- Signing out revokes the refresh token. Previously issued access tokens remain valid until their 15-minute expiry.
 - If a refresh response is lost after the server commits the rotation, the browser may need to sign in again.
 
 ## Checks

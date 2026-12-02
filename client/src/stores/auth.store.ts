@@ -12,6 +12,7 @@ interface AuthState {
 
     setAuth: (user: User, accessToken: string) => void;
     setAccessToken: (accessToken: string) => void;
+    updateUser: (user: User) => void;
     setInitialization: (isInitializing: boolean, failed?: boolean) => void;
     setLoggingOut: (isLoggingOut: boolean) => void;
     clearAuth: () => void;
@@ -30,6 +31,7 @@ export const useAuthStore = create<AuthState>((set) => ({
         user, accessToken, isAuthenticated: true, sessionVersion: state.sessionVersion + 1
     })),
     setAccessToken: (accessToken) => set({ accessToken }),
+    updateUser: (user) => set((state) => state.user?.id === user.id ? { user } : state),
     setInitialization: (isInitializing, initializationFailed = false) =>
         set({ isInitializing, initializationFailed }),
     setLoggingOut: (isLoggingOut) => set({ isLoggingOut }),

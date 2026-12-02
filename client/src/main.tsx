@@ -10,12 +10,16 @@ import { Toaster } from "sonner";
 import App from "./App";
 import "./index.css";
 import "./api/interceptors";
+import { startChatConnection } from "./sockets/chatSocket";
 import { useAuthStore } from "./stores/auth.store";
 
 const queryClient = new QueryClient();
 useAuthStore.subscribe((state, previous) => {
     if (previous.isAuthenticated && !state.isAuthenticated) queryClient.clear();
 });
+
+const stopChatConnection = startChatConnection(queryClient);
+import.meta.hot?.dispose(stopChatConnection);
 
 createRoot(document.getElementById("root")!).render(
     <StrictMode>

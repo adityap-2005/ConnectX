@@ -5,9 +5,11 @@ import { getUserRoom, getConversationRoom } from "../utils/rooms";
 export async function initializeRooms(socket : Socket){
     const userId = socket.data.user.id;
 
+    await socket.join(getUserRoom(userId));
+
     const memberships = await prisma.conversationParticipant.findMany({
         where : {
-            id : userId
+            userId
         },
         select : {
             conversationId : true
@@ -20,10 +22,7 @@ export async function initializeRooms(socket : Socket){
         }
     );
 
-    await socket.join([
-        getUserRoom(userId),
-        ...conversationRooms
-    ]);
+    await socket.join(conversationRooms);
 }
 
 export async function synchronizeConversationRooms(

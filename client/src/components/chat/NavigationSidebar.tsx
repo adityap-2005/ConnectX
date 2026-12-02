@@ -1,8 +1,7 @@
 import { MessageSquare, Settings, UsersRound, LogOut } from "lucide-react";
 import { NavLink } from "react-router-dom";
-import { toast } from "sonner";
-import { authService } from "../../services/auth.service";
 import { useAuthStore } from "../../stores/auth.store";
+import { signOut } from "../../utils/signOut";
 import Avatar from "../ui/Avatar";
 import Logo from "../ui/Logo";
 
@@ -14,24 +13,6 @@ const destinations = [
 
 export default function NavigationSidebar({ className = "" }: { className?: string }) {
     const user = useAuthStore((state) => state.user);
-
-    async function logout() {
-        try {
-            await authService.logout();
-            toast.dismiss("logout-failed");
-        } catch {
-            const failedSession = useAuthStore.getState().sessionVersion;
-            toast.error("Signed out in this tab. Server sign-out failed, so reloading may restore your session.", {
-                id: "logout-failed",
-                action: {
-                    label: "Retry sign-out",
-                    onClick: () => {
-                        if (useAuthStore.getState().sessionVersion === failedSession) void logout();
-                    },
-                },
-            });
-        }
-    }
 
     return (
         <aside className={`z-20 min-w-0 shrink-0 border-t border-border bg-surface md:flex md:h-full md:w-[72px] md:flex-col md:border-t-0 md:border-r xl:w-[208px] ${className}`}>
@@ -64,7 +45,7 @@ export default function NavigationSidebar({ className = "" }: { className?: stri
                     type="button"
                     aria-label="Sign out"
                     title="Sign out"
-                    onClick={() => void logout()}
+                    onClick={() => void signOut()}
                     className="inline-flex size-9 shrink-0 items-center justify-center rounded-lg text-text-secondary hover:bg-background hover:text-text-primary xl:ml-auto"
                 >
                     <LogOut size={17} aria-hidden="true" />

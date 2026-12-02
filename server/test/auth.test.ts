@@ -8,6 +8,7 @@ const testDatabase = process.env.CONNECTX_TEST_DATABASE_URL;
 describe.skipIf(!testDatabase)("authentication with PostgreSQL", () => {
     const email = `auth-test-${randomUUID()}@example.test`;
     const password = randomUUID();
+    const directoryPrefix = `search-${randomUUID()}`;
     const origin = "http://localhost:5173";
     const refreshSecret = randomUUID();
     let app: typeof import("../src/app").default;
@@ -25,7 +26,7 @@ describe.skipIf(!testDatabase)("authentication with PostgreSQL", () => {
 
     afterAll(async () => {
         try {
-            await prisma?.user.deleteMany({ where: { email } });
+            await prisma?.user.deleteMany({ where: { OR: [{ email }, { email: { startsWith: directoryPrefix } }] } });
         } finally {
             await prisma?.$disconnect();
             vi.unstubAllEnvs();
@@ -90,5 +91,48 @@ describe.skipIf(!testDatabase)("authentication with PostgreSQL", () => {
         await auth("refresh").set("Cookie", `refreshToken=${expired}`).expect(401);
         await request(app).post("/api/auth/logout").set("Origin", "https://external.example.test").send({}).expect(403);
         await request(app).post("/api/auth/logout").type("form").send({ ignored: true }).expect(415);
+    });
+
+    test("searches the protected directory and returns only public fields", async () => {
+        const caller = await prisma.user.create({
+            data: {
+                name: `Orchid Directory ${directoryPrefix}`,
+                email: `${directoryPrefix}-caller@example.test`,
+                passwordHash: "unused-fixture",
+            },
+        });
+        const match = await prisma.user.create({
+            data: {
+                name: `Orchid Directory ${directoryPrefix}`,
+                email: `${directoryPrefix}-cobalt@example.test`,
+                passwordHash: "unused-fixture",
+            },
+        });
+        await prisma.user.createMany({
+            data: Array.from({ length: 21 }, (_, index) => ({
+                name: "Directory fixture",
+                email: `${directoryPrefix}-limit-${index}@example.test`,
+                passwordHash: "unused-fixture",
+            })),
+        });
+
+        const accessToken = jwt.sign({ email: caller.email }, process.env.JWT_ACCESS_SECRET!, {
+            subject: caller.id,
+            expiresIn: "1m",
+        });
+        const search = (q: string) => request(app).get("/api/users/search")
+            .query({ q }).set("Authorization", `Bearer ${accessToken}`);
+
+        await request(app).get("/api/users/search").query({ q: "orchid" }).expect(401);
+        await search("  ").expect(400);
+        await search(" o ").expect(400);
+        const byName = await search(`  CHID DIRECTORY ${directoryPrefix.toUpperCase()}  `).expect(200);
+        expect(byName.body.data).toEqual([{ id: match.id, name: match.name, createdAt: match.createdAt.toISOString() }]);
+        const byEmail = await search(`${directoryPrefix.toUpperCase()}-COBALT`).expect(200);
+        expect(byEmail.body.data).toEqual(byName.body.data);
+        const limited = await search(`${directoryPrefix}-limit-`).expect(200);
+        expect(limited.body.data).toHaveLength(20);
+        const empty = await search(`${directoryPrefix}-no-match`).expect(200);
+        expect(empty.body.data).toEqual([]);
     });
 });

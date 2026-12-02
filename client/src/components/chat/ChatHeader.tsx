@@ -17,7 +17,7 @@ export default function ChatHeader({ participant, onBack, onDetails }: {
             >
                 <ArrowLeft size={20} aria-hidden="true" />
             </button>
-            <Avatar name={participant.name} color={participant.color} className="size-10 text-xs" />
+            <Avatar name={participant.name} className="size-10 text-xs" />
             <div className="min-w-0 flex-1">
                 <h2 id="active-chat-heading" className="truncate text-[15px] font-bold">{participant.name}</h2>
                 <p className="text-xs text-text-secondary">Direct message</p>

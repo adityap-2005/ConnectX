@@ -35,4 +35,6 @@ export function authenticateSocket(
     } catch (error) {
         return next(new Error("INVALID_OR_EXPIRED_TOKEN"));
     }
+
+    next();
 }

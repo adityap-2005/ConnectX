@@ -1,7 +1,6 @@
 import { CircleAlert, MessageSquare, SearchX } from "lucide-react";
-import type { ChatConversation } from "../../types/chat.types";
+import type { ConversationSummary } from "../../types/chat.types";
 import Button from "../ui/Button";
-import Spinner from "../ui/Spinner";
 import ConversationItem from "./ConversationItem";
 
 export function ConversationListState({ kind, onRetry }: {
@@ -9,13 +8,25 @@ export function ConversationListState({ kind, onRetry }: {
     onRetry?: () => void;
 }) {
     if (kind === "loading") {
-        return <div className="p-6 text-sm text-text-secondary"><Spinner label="Loading conversations…" /></div>;
+        return (
+            <div role="status" aria-label="Loading conversations" className="space-y-1">
+                {[0, 1, 2, 3].map((row) => (
+                    <div key={row} aria-hidden="true" className="flex items-center gap-3 px-3 py-3 motion-safe:animate-pulse">
+                        <span className="size-10 rounded-full bg-message-incoming" />
+                        <div className="space-y-2">
+                            <span className="block h-3 w-24 rounded bg-message-incoming" />
+                            <span className="block h-2 w-32 rounded bg-message-incoming" />
+                        </div>
+                    </div>
+                ))}
+            </div>
+        );
     }
 
     const Icon = kind === "error" ? CircleAlert : kind === "no-results" ? SearchX : MessageSquare;
     const text = {
         error: "Couldn’t load conversations.",
-        empty: "Your conversations will appear here.",
+        empty: "Start a conversation to see it here.",
         "no-results": "No conversations match your search.",
     }[kind];
 
@@ -28,10 +39,10 @@ export function ConversationListState({ kind, onRetry }: {
     );
 }
 
-export default function ConversationList({ conversations, selectedId, onSelect, searching }: {
-    conversations: ChatConversation[];
+export default function ConversationList({ conversations, selectedId, userId, searching }: {
+    conversations: ConversationSummary[];
     selectedId: string | null;
-    onSelect: (id: string) => void;
+    userId: string;
     searching: boolean;
 }) {
     if (!conversations.length) return <ConversationListState kind={searching ? "no-results" : "empty"} />;
@@ -39,12 +50,7 @@ export default function ConversationList({ conversations, selectedId, onSelect, 
     return (
         <ul aria-label="Conversations" className="space-y-1">
             {conversations.map((conversation) => (
-                <ConversationItem
-                    key={conversation.id}
-                    conversation={conversation}
-                    selected={conversation.id === selectedId}
-                    onSelect={() => onSelect(conversation.id)}
-                />
+                <ConversationItem key={conversation.id} conversation={conversation} userId={userId} selected={conversation.id === selectedId} />
             ))}
         </ul>
     );

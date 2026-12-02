@@ -8,7 +8,7 @@ export default function EmptyChat() {
                     <MessageSquare size={23} aria-hidden="true" />
                 </span>
                 <h2 className="text-lg font-bold">Select a conversation</h2>
-                <p className="text-sm leading-relaxed text-text-secondary">Choose a demo conversation to see its messages.</p>
+                <p className="text-sm leading-relaxed text-text-secondary">Choose a conversation to see its messages, or start a new one.</p>
             </div>
         </section>
     );
